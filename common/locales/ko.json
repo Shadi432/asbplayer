@@ -319,6 +319,7 @@
     "info": {
         "copiedSubtitle": "{{text}} 복사 완료",
         "copiedSubtitle2": "{{result}} 복사 완료",
+        "subtitleSelectionNotInSentence": "Selection isn't in the mined subtitle; Word left blank.",
         "disabledAutoPause": "자동 일시정지: 꺼짐",
         "disabledCondensedPlayback": "자막 없는 부분 건너뛰기: 꺼짐",
         "disabledFastForwardPlayback": "자막 없는 부분 빨리 감기: 꺼짐",
@@ -425,6 +426,7 @@
         "copyOnMine": "추출한 자막을 클립보드에 복사",
         "alwaysUseSubtitleForSentence": "Always use subtitle text for sentence field",
         "updateLastCardForSameSubtitle": "When updating last card, also update image/audio for cards that have the same subtitle text",
+        "fillWordFromSubtitleSelection": "Fill Word field from subtitle selection",
         "corsHelperText": "{{origin}}이 AnkiConnect의 webCorsOriginList 항목에 추가되어 있는지 이 <0>영상</0>을 참고하여 확인해 주세요.",
         "customCssField": "CSS: {{styleKey}}",
         "deck": "덱",

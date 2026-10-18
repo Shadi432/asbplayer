@@ -1223,7 +1223,7 @@ function PlayerComponent(
                     channel?.copy(postMineAction, subtitle, surroundingSubtitles, cardTextFieldValues);
                 } else {
                     // Let VideoPlayer do the copying to ensure copied subtitle is consistent with the VideoPlayer clock
-                    channel?.copy(postMineAction);
+                    channel?.copy(postMineAction, undefined, undefined, cardTextFieldValues);
                 }
             } else {
                 onCopy(

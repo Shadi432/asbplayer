@@ -319,6 +319,7 @@
     "info": {
         "copiedSubtitle": "コピーしました：{{text}}",
         "copiedSubtitle2": "コピーしました：{{result}}",
+        "subtitleSelectionNotInSentence": "Selection isn't in the mined subtitle; Word left blank.",
         "disabledAutoPause": "自動一時停止：オフ",
         "disabledCondensedPlayback": "短縮プレイバック：オフ",
         "disabledFastForwardPlayback": "早送りプレイバック：オフ",
@@ -425,6 +426,7 @@
         "copyOnMine": "マイニングした字幕をクリップボードにコピー",
         "alwaysUseSubtitleForSentence": "Always use subtitle text for sentence field",
         "updateLastCardForSameSubtitle": "When updating last card, also update image/audio for cards that have the same subtitle text",
+        "fillWordFromSubtitleSelection": "Fill Word field from subtitle selection",
         "corsHelperText": "<0>この動画</0>を参考に、{{origin}} が AnkiConnect 設定の webCorsOriginList に入っていることを確認してください。",
         "customCssField": "CSS: {{styleKey}}",
         "deck": "デッキ",

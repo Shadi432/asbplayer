@@ -194,6 +194,7 @@ const AnkiSettingsTab: React.FC<Props> = ({
         customAnkiFields,
         customAnkiFieldSettings,
         tags,
+        fillWordFromSubtitleSelection,
     } = settings;
 
     const requestAnkiConnect = useCallback(async () => {
@@ -584,13 +585,29 @@ const AnkiSettingsTab: React.FC<Props> = ({
                             />
                         )}
                         {!model.custom && model.key === 'word' && (
-                            <AnkiSelect
-                                label={t('settings.wordField')}
-                                value={wordField}
-                                selections={fieldNames}
-                                onValueChange={(value) => onSettingChanged('wordField', value)}
-                                {...rest}
-                            />
+                            <>
+                                <AnkiSelect
+                                    label={t('settings.wordField')}
+                                    value={wordField}
+                                    selections={fieldNames}
+                                    onValueChange={(value) => onSettingChanged('wordField', value)}
+                                    {...rest}
+                                />
+                                <SwitchLabelWithHoverEffect
+                                    control={
+                                        <Switch
+                                            checked={fillWordFromSubtitleSelection}
+                                            onChange={(event) =>
+                                                onSettingChanged('fillWordFromSubtitleSelection', event.target.checked)
+                                            }
+                                        />
+                                    }
+                                    label={t('settings.fillWordFromSubtitleSelection', {
+                                        defaultValue: 'Fill Word field from subtitle selection',
+                                    })}
+                                    labelPlacement="start"
+                                />
+                            </>
                         )}
                         {!model.custom && model.key === 'audio' && (
                             <AnkiSelect

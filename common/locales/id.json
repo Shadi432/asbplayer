@@ -319,6 +319,7 @@
     "info": {
         "copiedSubtitle": "Disalin: {{text}}",
         "copiedSubtitle2": "Disalin: {{result}}",
+        "subtitleSelectionNotInSentence": "Selection isn't in the mined subtitle; Word left blank.",
         "disabledAutoPause": "Jeda otomatis: Nonaktif",
         "disabledCondensedPlayback": "Pemutaran ringkas: Nonaktif",
         "disabledFastForwardPlayback": "Pemutaran maju cepat: Nonaktif",
@@ -425,6 +426,7 @@
         "copyOnMine": "Salin takarir yang ditambang ke papan klip",
         "alwaysUseSubtitleForSentence": "Always use subtitle text for sentence field",
         "updateLastCardForSameSubtitle": "When updating last card, also update image/audio for cards that have the same subtitle text",
+        "fillWordFromSubtitleSelection": "Fill Word field from subtitle selection",
         "corsHelperText": "Pastikan {{origin}} ada di webCorsOriginList di pengaturan AnkiConnect Anda seperti pada <0>video</0> ini.",
         "customCssField": "CSS: {{styleKey}}",
         "deck": "Dek",

@@ -319,6 +319,7 @@
     "info": {
         "copiedSubtitle": "Скопировано: {{text}}",
         "copiedSubtitle2": "Скопировано: {{result}}",
+        "subtitleSelectionNotInSentence": "Selection isn't in the mined subtitle; Word left blank.",
         "disabledAutoPause": "Автоматическая пауза: Выкл",
         "disabledCondensedPlayback": "Сжатое воспроизведение: Выкл",
         "disabledFastForwardPlayback": "Ускоренное воспроизведение: Выкл",
@@ -425,6 +426,7 @@
         "copyOnMine": "Копировать смайненные субтитры в буфер обмена",
         "alwaysUseSubtitleForSentence": "Always use subtitle text for sentence field",
         "updateLastCardForSameSubtitle": "When updating last card, also update image/audio for cards that have the same subtitle text",
+        "fillWordFromSubtitleSelection": "Fill Word field from subtitle selection",
         "corsHelperText": "Убедитесь, что {{origin}} находится в списке webCorsOriginList в настройках AnkiConnect, как в этом <0>видео</0>.",
         "customCssField": "CSS: {{styleKey}}",
         "deck": "Колода",

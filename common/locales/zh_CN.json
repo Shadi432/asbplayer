@@ -319,6 +319,7 @@
     "info": {
         "copiedSubtitle": "已复制：{{text}}",
         "copiedSubtitle2": "已复制：{{result}}",
+        "subtitleSelectionNotInSentence": "Selection isn't in the mined subtitle; Word left blank.",
         "disabledAutoPause": "自动暂停：已禁用",
         "disabledCondensedPlayback": "紧凑播放：已禁用",
         "disabledFastForwardPlayback": "快进播放：已禁用",
@@ -425,6 +426,7 @@
         "copyOnMine": "挖掘时将字幕复制至剪贴板",
         "alwaysUseSubtitleForSentence": "Always use subtitle text for sentence field",
         "updateLastCardForSameSubtitle": "When updating last card, also update image/audio for cards that have the same subtitle text",
+        "fillWordFromSubtitleSelection": "Fill Word field from subtitle selection",
         "corsHelperText": "请确保将 {{origin}} 添加至 AnkiConnect 的 webCorsOriginalList 设置中。",
         "customCssField": "自定义样式: {{styleKey}}",
         "deck": "甲板",

@@ -661,6 +661,9 @@ const settingsSchema = {
         copyToClipboardOnMine: {
             type: 'boolean',
         },
+        fillWordFromSubtitleSelection: {
+            type: 'boolean',
+        },
         updateLastCardForSameSubtitle: {
             type: 'boolean',
         },

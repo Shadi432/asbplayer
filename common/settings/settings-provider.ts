@@ -274,6 +274,7 @@ export const defaultSettings: AsbplayerSettings = {
     showSubtitleListMiningButton: true,
     subtitleListTimestampDisplay: SubtitleListTimestampDisplay.startAndEnd,
     copyToClipboardOnMine: false,
+    fillWordFromSubtitleSelection: true,
     rememberSubtitleOffset: true,
     lastSubtitleOffset: 0,
     autoCopyCurrentSubtitle: false,
