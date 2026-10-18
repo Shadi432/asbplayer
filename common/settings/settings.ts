@@ -98,6 +98,8 @@ export interface MiscSettings {
     readonly showSubtitleListMiningButton: boolean;
     readonly subtitleListTimestampDisplay: SubtitleListTimestampDisplay;
     readonly copyToClipboardOnMine: boolean;
+    // Mining shortcuts put a mouse selection in the subtitles into the Word field.
+    readonly fillWordFromSubtitleSelection: boolean;
     readonly autoPausePreference: AutoPausePreference;
     readonly autoPauseResumeMode: AutoPauseResumeMode;
     readonly autoPauseResumeDelayMs: number;

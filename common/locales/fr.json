@@ -331,6 +331,7 @@
     "info": {
         "copiedSubtitle": "Copié : {{text}}",
         "copiedSubtitle2": "Copié : {{result}}",
+        "subtitleSelectionNotInSentence": "Selection isn't in the mined subtitle; Word left blank.",
         "disabledAutoPause": "Pause automatique : Désactivé",
         "disabledCondensedPlayback": "Lecture condensée : Désactivé",
         "disabledFastForwardPlayback": "Lecture en avance rapide : Désactivé",
@@ -443,6 +444,7 @@
         "alwaysUseSubtitleForSentence": "Always use subtitle text for sentence field",
         "updateLastCardSentenceForSameSubtitle": "When updating last card, also update sentence for cards that have the same subtitle text",
         "updateLastCardForSameSubtitle": "When updating last card, also update image/audio for cards that have the same subtitle text",
+        "fillWordFromSubtitleSelection": "Fill Word field from subtitle selection",
         "corsHelperText": "Assurez-vous que {{origin}} figure dans webCorsOriginList de vos paramètres AnkiConnect, comme dans cette <0>vidéo</0>.",
         "customCssField": "CSS: {{styleKey}}",
         "deck": "Deck",

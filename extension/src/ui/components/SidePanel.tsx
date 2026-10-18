@@ -62,6 +62,11 @@ import { pgsParserWorkerFactory } from '@project/extension/src/services/pgs-pars
 import type { DictionaryProvider } from '@project/common/dictionary-db';
 import StatisticsDrawer from '@project/common/components/StatisticsDrawer';
 import { useSidePanelRequestedLocation } from '@project/extension/src/ui/hooks/use-side-panel-requested-location';
+import type { SubtitleSelectionChangedMessage } from '@project/common/selection/subtitle-selection';
+import {
+    SUBTITLE_SELECTION_CHANGED_COMMAND,
+    watchSubtitleSelection,
+} from '@project/common/selection/subtitle-selection';
 import { clearExtensionRequestedLocation } from '@/services/side-panel';
 import { uiTabRegistry } from '@project/extension/src/ui/hooks/use-media-id';
 import { createStatisticsPopup } from '@/services/statistics-util';
@@ -632,6 +637,23 @@ export default function SidePanel({
         },
         [syncedVideoTab, settings.clickToMineDefaultAction, currentTabId]
     );
+
+    // Extension mining shortcuts run in the video page, so tell it what is selected in this list.
+    useEffect(() => {
+        if (syncedVideoTab === undefined || !settings.fillWordFromSubtitleSelection) {
+            return;
+        }
+
+        return watchSubtitleSelection((text) => {
+            const message: AsbPlayerToVideoCommandV2<SubtitleSelectionChangedMessage> = {
+                sender: 'asbplayerv2',
+                message: { command: SUBTITLE_SELECTION_CHANGED_COMMAND, text },
+                tabId: syncedVideoTab.id,
+                src: syncedVideoTab.src,
+            };
+            void browser.runtime.sendMessage(message);
+        });
+    }, [syncedVideoTab, settings.fillWordFromSubtitleSelection]);
 
     const handleOpenUserGuide = useCallback(() => {
         void browser.tabs.create({ active: true, url: docsUrl(settings.language, 'docs/intro') });

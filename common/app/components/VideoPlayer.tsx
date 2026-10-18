@@ -57,6 +57,7 @@ import {
     imageSubtitleHtml,
     mapSubtitlesForDisplay,
     timeDurationDisplay,
+    extractText,
 } from '@project/common/util';
 import {
     formatPlaybackModeNotifications,
@@ -105,6 +106,12 @@ import { useSwipe } from '@project/common/app/hooks/use-swipe';
 import type { Direction } from '@project/common/app/hooks/use-swipe';
 
 import '@project/common/app/components/subtitles.css';
+import {
+    readSubtitleSelection,
+    selectionRootsForWindow,
+    SELECTION_NOT_IN_SENTENCE_LOC_KEY,
+    SELECTION_NOT_IN_SENTENCE_TEXT,
+} from '@project/common/selection/subtitle-selection';
 import i18n from 'i18next';
 import type { TFunction } from 'i18next';
 
@@ -1639,6 +1646,38 @@ export default function VideoPlayer({
         return undefined;
     }, [subtitles, calculateSurroundingSubtitles, lengthMs, clock]);
 
+    // Word field from a subtitle selection, for the two mining shortcuts. Read before any UI opens.
+    const subtitleSelectionFieldValues = useCallback((): CardTextFieldValues | undefined => {
+        if (!miscSettings.fillWordFromSubtitleSelection) {
+            return undefined;
+        }
+
+        const extracted = extractSubtitles();
+
+        if (extracted === undefined) {
+            return undefined;
+        }
+
+        const selection = readSubtitleSelection(
+            extractText(extracted.currentSubtitle, extracted.surroundingSubtitles),
+            selectionRootsForWindow()
+        );
+
+        if (selection.status === 'mismatched') {
+            setAlert({
+                open: true,
+                notifications: [
+                    {
+                        message: t(SELECTION_NOT_IN_SENTENCE_LOC_KEY, { defaultValue: SELECTION_NOT_IN_SENTENCE_TEXT }),
+                        severity: 'info',
+                    },
+                ],
+            });
+        }
+
+        return selection.status === 'matched' ? { word: selection.word } : undefined;
+    }, [miscSettings.fillWordFromSubtitleSelection, extractSubtitles, t]);
+
     const mineSubtitle = useCallback(
         async (
             postMineAction: PostMineAction,
@@ -1912,11 +1951,16 @@ export default function VideoPlayer({
             (event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                inferAndExecuteMiningBehavior(PostMineAction.showAnkiDialog);
+                inferAndExecuteMiningBehavior(
+                    PostMineAction.showAnkiDialog,
+                    undefined,
+                    undefined,
+                    subtitleSelectionFieldValues()
+                );
             },
             () => false
         );
-    }, [inferAndExecuteMiningBehavior, keyBinder]);
+    }, [inferAndExecuteMiningBehavior, keyBinder, subtitleSelectionFieldValues]);
 
     useEffect(() => {
         return miningContext.onEvent('stopped-mining', () => {
@@ -1952,11 +1996,16 @@ export default function VideoPlayer({
             (event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                inferAndExecuteMiningBehavior(PostMineAction.exportCard);
+                inferAndExecuteMiningBehavior(
+                    PostMineAction.exportCard,
+                    undefined,
+                    undefined,
+                    subtitleSelectionFieldValues()
+                );
             },
             () => false
         );
-    }, [inferAndExecuteMiningBehavior, keyBinder]);
+    }, [inferAndExecuteMiningBehavior, keyBinder, subtitleSelectionFieldValues]);
 
     useEffect(() => {
         return keyBinder.bindTakeScreenshot(

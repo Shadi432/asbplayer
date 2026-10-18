@@ -362,6 +362,7 @@ export const settingsSchema = z
         showSubtitleListMiningButton: z.boolean(),
         subtitleListTimestampDisplay: z.enum(SubtitleListTimestampDisplay),
         copyToClipboardOnMine: z.boolean(),
+        fillWordFromSubtitleSelection: z.boolean(),
         updateLastCardForSameSubtitle: z.boolean(),
         updateLastCardSentenceForSameSubtitle: z.boolean(),
         rememberSubtitleOffset: z.boolean(),

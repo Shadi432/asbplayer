@@ -331,6 +331,7 @@
     "info": {
         "copiedSubtitle": "Copiado: {{text}}",
         "copiedSubtitle2": "Copiado: {{result}}",
+        "subtitleSelectionNotInSentence": "Selection isn't in the mined subtitle; Word left blank.",
         "disabledAutoPause": "Pausado automático: Desactivado",
         "disabledCondensedPlayback": "Reproducción condensada: Desactivada",
         "disabledFastForwardPlayback": "Reproducción acelerada: Desactivada",
@@ -443,6 +444,7 @@
         "alwaysUseSubtitleForSentence": "Always use subtitle text for sentence field",
         "updateLastCardSentenceForSameSubtitle": "When updating last card, also update sentence for cards that have the same subtitle text",
         "updateLastCardForSameSubtitle": "When updating last card, also update image/audio for cards that have the same subtitle text",
+        "fillWordFromSubtitleSelection": "Fill Word field from subtitle selection",
         "corsHelperText": "Asegúrate de que {{origin}} esté en webCorsOriginList en tu configuración de AnkiConnect como en este <0>video</0>.",
         "customCssField": "CSS: {{styleKey}}",
         "deck": "Mazo",

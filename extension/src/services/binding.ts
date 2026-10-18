@@ -134,6 +134,15 @@ import { OffsetAnchor } from '@project/extension/src/services/element-overlay';
 import { ExtensionSettingsStorage } from '@project/extension/src/services/extension-settings-storage';
 import { i18nInit } from '@project/extension/src/services/i18n';
 import i18n from 'i18next';
+import type { SubtitleSelectionChangedMessage } from '@project/common/selection/subtitle-selection';
+import {
+    captureSubtitleSelection,
+    matchSelectionToSentence,
+    selectionRootsFor,
+    SELECTION_NOT_IN_SENTENCE_LOC_KEY,
+    SELECTION_NOT_IN_SENTENCE_TEXT,
+    SUBTITLE_SELECTION_CHANGED_COMMAND,
+} from '@project/common/selection/subtitle-selection';
 import KeyBindings from '@project/extension/src/services/key-bindings';
 import { shouldShowUpdateAlert } from '@project/extension/src/services/update-alert';
 import { bufferToBase64 } from '@project/common/base64';
@@ -266,6 +275,9 @@ export default class Binding {
     readonly bulkExportController: BulkExportController;
 
     private copyToClipboardOnMine: boolean;
+    private fillWordFromSubtitleSelection: boolean;
+    // Latest selection in the side panel's subtitle list, which extension shortcuts can't read directly.
+    private sidePanelSubtitleSelection = '';
     private alwaysUseSubtitleForSentence: boolean;
     private clickToMineDefaultAction: PostMineAction;
     private takeScreenshot: boolean;
@@ -351,6 +363,7 @@ export default class Binding {
         this.maxImageWidth = 0;
         this.maxImageHeight = 0;
         this.copyToClipboardOnMine = false;
+        this.fillWordFromSubtitleSelection = true;
         this.alwaysUseSubtitleForSentence = false;
         this.alwaysPlayOnSubtitleRepeat = true;
         this.postMinePlayback = PostMinePlayback.remember;
@@ -1203,6 +1216,11 @@ export default class Binding {
                                 if (subtitle !== null && surroundingSubtitles !== null) {
                                     void this._copySubtitle({
                                         ...copySubtitleMessage,
+                                        ...this._wordFromSubtitleSelection(
+                                            copySubtitleMessage,
+                                            subtitle,
+                                            surroundingSubtitles
+                                        ),
                                         subtitle,
                                         surroundingSubtitles,
                                     });
@@ -1218,6 +1236,9 @@ export default class Binding {
                         }
                         break;
                     }
+                    case SUBTITLE_SELECTION_CHANGED_COMMAND:
+                        this.sidePanelSubtitleSelection = (request.message as SubtitleSelectionChangedMessage).text;
+                        break;
                     case 'toggle-recording':
                         if (this._synced) {
                             void this._toggleRecordingMedia(PostMineAction.showAnkiDialog);
@@ -1537,6 +1558,7 @@ export default class Binding {
         this.maxImageHeight = currentSettings.maxImageHeight;
         this.trimBlackBars = currentSettings.trimBlackBars;
         this.copyToClipboardOnMine = currentSettings.copyToClipboardOnMine;
+        this.fillWordFromSubtitleSelection = currentSettings.fillWordFromSubtitleSelection;
         this.alwaysUseSubtitleForSentence = currentSettings.alwaysUseSubtitleForSentence;
         this.alwaysPlayOnSubtitleRepeat = currentSettings.alwaysPlayOnSubtitleRepeat;
         this.pauseOnHoverMode = currentSettings.pauseOnHoverMode;
@@ -1843,6 +1865,38 @@ export default class Binding {
         };
 
         void browser.runtime.sendMessage(command);
+    }
+
+    // The Word field from a subtitle selection, for the two mining shortcuts (dialog and export).
+    // Reads synchronously, before any UI opens. Empty object when there is nothing to fill.
+    _wordFromSubtitleSelection(
+        { postMineAction, word }: CopySubtitleMessage,
+        subtitle: SubtitleModel,
+        surroundingSubtitles: SubtitleModel[]
+    ): { word?: string } {
+        const sidePanelSelection = this.sidePanelSubtitleSelection;
+        this.sidePanelSubtitleSelection = '';
+
+        if (
+            !this.fillWordFromSubtitleSelection ||
+            word !== undefined ||
+            (postMineAction !== PostMineAction.showAnkiDialog && postMineAction !== PostMineAction.exportCard)
+        ) {
+            return {};
+        }
+
+        const selection = matchSelectionToSentence(
+            captureSubtitleSelection(selectionRootsFor(this.video)) ?? (sidePanelSelection || undefined),
+            extractText(subtitle, surroundingSubtitles)
+        );
+
+        if (selection.status === 'mismatched') {
+            this.subtitleController.notification({
+                text: i18n.t(SELECTION_NOT_IN_SENTENCE_LOC_KEY, { defaultValue: SELECTION_NOT_IN_SENTENCE_TEXT }),
+            });
+        }
+
+        return selection.status === 'matched' ? { word: selection.word } : {};
     }
 
     // Public helper for controllers to reuse copy-subtitle flow (e.g., bulk export)

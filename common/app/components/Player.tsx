@@ -1354,7 +1354,7 @@ function PlayerComponent(
                     );
                 } else {
                     // Let VideoPlayer do the copying to ensure copied subtitle is consistent with the VideoPlayer clock
-                    channel?.copy(postMineAction, undefined, undefined, undefined, cardId, forceCapture);
+                    channel?.copy(postMineAction, undefined, undefined, cardTextFieldValues, cardId, forceCapture);
                 }
             } else {
                 try {

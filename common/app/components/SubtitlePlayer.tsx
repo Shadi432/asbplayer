@@ -85,6 +85,7 @@ import { localMediaId } from '@project/common/external-commands/media';
 import { clampSubtitlePlayerWidth } from '@project/common/app/components/video-subtitle-split';
 import { useTokenSelection } from '@project/common/app/hooks/use-token-selection';
 import '@project/common/app/components/subtitles.css';
+import { readSubtitleSelection } from '@project/common/selection/subtitle-selection';
 
 let lastKnownWidth: number | undefined;
 export const minSubtitlePlayerWidth = 200;
@@ -1352,10 +1353,22 @@ export default function SubtitlePlayer({
             const currentSubtitle = calculateCurrentSubtitle();
 
             if (currentSubtitle) {
-                onCopy(currentSubtitle, calculateSurroundingSubtitles(), postMineAction);
+                const surroundingSubtitles = calculateSurroundingSubtitles();
+                // Word field from a subtitle selection, for the dialog and export shortcuts.
+                const selection =
+                    settings.fillWordFromSubtitleSelection &&
+                    (postMineAction === PostMineAction.showAnkiDialog || postMineAction === PostMineAction.exportCard)
+                        ? readSubtitleSelection(extractText(currentSubtitle, surroundingSubtitles))
+                        : undefined;
+
+                if (selection?.status === 'matched') {
+                    onCopy(currentSubtitle, surroundingSubtitles, postMineAction, false, { word: selection.word });
+                } else {
+                    onCopy(currentSubtitle, surroundingSubtitles, postMineAction);
+                }
             }
         },
-        [onCopy, calculateCurrentSubtitle, calculateSurroundingSubtitles]
+        [onCopy, calculateCurrentSubtitle, calculateSurroundingSubtitles, settings.fillWordFromSubtitleSelection]
     );
 
     useEffect(() => {
