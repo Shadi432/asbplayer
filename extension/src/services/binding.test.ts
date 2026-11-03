@@ -2195,6 +2195,51 @@ describe('Binding playback mode integration', () => {
         binding.unbind();
     });
 
+    it('starts rerecord playback after the recorder starts and stops at the end of the selection', async () => {
+        const video = createVideo();
+        const play = jest.fn(async () => undefined);
+        Object.defineProperties(video, {
+            play: { configurable: true, value: play },
+            pause: { configurable: true, value: jest.fn() },
+        });
+        const binding = new Binding(video, bindingOptions(false, false));
+        binding.bind();
+        await jest.advanceTimersByTimeAsync(0);
+        sendSubtitles(binding, [makeSubtitle({ start: 10000, end: 12000 })]);
+        await flushPlaybackTiming();
+
+        const sendMessage = (globalThis as any).browser.runtime.sendMessage as jest.Mock;
+        const sentCommands = () => sendMessage.mock.calls.map((call: any[]) => call[0]?.message?.command);
+        sendMessage.mockClear();
+        play.mockClear();
+
+        await binding.rerecord(10000, 12000, {} as any);
+        const stopAtMs = 12000 + binding.audioPaddingEnd;
+
+        expect(video.currentTime * 1000).toBeCloseTo(Math.max(0, 10000 - binding.audioPaddingStart));
+        expect(sentCommands()).toContain('rerecord-media');
+        expect(play).not.toHaveBeenCalled();
+
+        const recordingStarted = {
+            sender: 'asbplayer-extension-to-video',
+            src: binding.registeredVideoSrc,
+            message: { command: 'recording-started' },
+        };
+        for (const listener of runtimeListeners) listener(recordingStarted, {}, () => undefined);
+        await flushPlaybackTiming();
+        expect(play).toHaveBeenCalled();
+
+        // Playback stalls well past the wall-clock duration of the selection: the recording keeps going
+        video.currentTime = (stopAtMs - 500) / 1000;
+        await jest.advanceTimersByTimeAsync(5000);
+        expect(sentCommands()).not.toContain('stop-recording-media');
+
+        video.currentTime = stopAtMs / 1000;
+        await jest.advanceTimersByTimeAsync(250);
+        expect(sentCommands()).toContain('stop-recording-media');
+        binding.unbind();
+    });
+
     it('ignores same-source metadata events after subtitles are synced', async () => {
         const video = createVideo();
         const binding = new Binding(video, bindingOptions(true, false));
