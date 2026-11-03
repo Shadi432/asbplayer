@@ -13,6 +13,8 @@ import type { SettingsProvider } from '@project/common/settings';
 import type AudioRecorderService from '@project/extension/src/services/audio-recorder-service';
 import { DrmProtectedStreamError } from '@project/extension/src/services/audio-recorder-service';
 
+const fallbackTimeoutMarginMs = 5000;
+
 export default class RerecordMediaHandler {
     private readonly _settingsProvider: SettingsProvider;
     private readonly _audioRecorder: AudioRecorderService;
@@ -34,16 +36,15 @@ export default class RerecordMediaHandler {
 
     async handle(command: Command<Message>, sender: Browser.runtime.MessageSender) {
         const rerecordCommand = command as VideoToExtensionCommand<RerecordMediaMessage>;
+        const { duration, playbackRate, audioPaddingStart, audioPaddingEnd, timestamp } = rerecordCommand.message;
         const baseAudioModel: AudioModel = {
             base64: '',
             extension: 'webm',
-            paddingStart: rerecordCommand.message.audioPaddingStart,
-            paddingEnd: rerecordCommand.message.audioPaddingEnd,
-            start: rerecordCommand.message.timestamp,
-            end:
-                rerecordCommand.message.timestamp +
-                rerecordCommand.message.duration / rerecordCommand.message.playbackRate,
-            playbackRate: rerecordCommand.message.playbackRate,
+            paddingStart: audioPaddingStart,
+            paddingEnd: audioPaddingEnd,
+            start: timestamp,
+            end: timestamp + duration,
+            playbackRate,
         };
         let audio: AudioModel;
 
@@ -51,9 +52,10 @@ export default class RerecordMediaHandler {
         if (tabId === undefined) throw new Error('Cannot rerecord media without a valid tab ID');
 
         try {
+            // The video stops the recording once playback reaches the end of the selection.
+            // The timeout is only a fallback in case that never happens.
             const audioBase64 = await this._audioRecorder.startWithTimeout(
-                rerecordCommand.message.duration / rerecordCommand.message.playbackRate +
-                    rerecordCommand.message.audioPaddingEnd,
+                (audioPaddingStart + duration + audioPaddingEnd) / playbackRate + fallbackTimeoutMarginMs,
                 false,
                 { src: rerecordCommand.src, tabId }
             );
@@ -80,7 +82,7 @@ export default class RerecordMediaHandler {
                 subtitle: rerecordCommand.message.uiState.subtitle,
                 surroundingSubtitles: rerecordCommand.message.uiState.surroundingSubtitles,
                 subtitleFileName: rerecordCommand.message.subtitleFileName,
-                mediaTimestamp: rerecordCommand.message.timestamp,
+                mediaTimestamp: timestamp,
             },
             undefined,
             tabId,

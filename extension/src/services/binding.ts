@@ -219,6 +219,9 @@ export default class Binding {
     seekableTracks: SeekableTracks = calculateSeekableTracksValue([0]);
     private recordingMediaStartedTimestamp?: number;
     private recordingMediaWithScreenshot: boolean;
+    // Media time at which an in-progress rerecording should stop
+    private rerecordStopAtMs?: number;
+    private rerecordStopTimeout?: ReturnType<typeof setTimeout>;
     private pausedDueToHover = false;
     private _seekDurationMs = 3000;
     private _speedChangeStep = 0.1;
@@ -1169,10 +1172,15 @@ export default class Binding {
                     }
                     case 'recording-started':
                         this.recordingState = RecordingState.started;
+
+                        if (this.rerecordStopAtMs !== undefined) {
+                            void this._playRerecording();
+                        }
                         break;
                     case 'recording-finished':
                         this.recordingState = RecordingState.notRecording;
                         this.recordingMediaStartedTimestamp = undefined;
+                        this._clearRerecordStop();
 
                         switch (this.postMinePlayback) {
                             case PostMinePlayback.remember:
@@ -1815,9 +1823,13 @@ export default class Binding {
         this.recordingState = RecordingState.requested;
         this.recordingMediaStartedTimestamp = this.currentTimeMs;
         const rerecordSeekTargetMs = Math.max(0, start - audioPaddingStart);
-        await this.seek(rerecordSeekTargetMs);
 
-        await this.play();
+        // Playback starts only once the recorder has started (see 'recording-started'), and the recording
+        // is stopped by media time, so recorder start-up latency and buffering do not shift the clip.
+        this.rerecordStopAtMs = end + audioPaddingEnd;
+        this.pause();
+        await this.seek(rerecordSeekTargetMs);
+        await this._waitForSeek();
 
         const command: VideoToExtensionCommand<RerecordMediaMessage> = {
             sender: 'asbplayer-video',
@@ -1835,6 +1847,81 @@ export default class Binding {
         };
 
         void browser.runtime.sendMessage(command);
+    }
+
+    private _waitForSeek(timeoutMs: number = 3000): Promise<void> {
+        if (!this.video.seeking) {
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            const done = () => {
+                clearTimeout(timeout);
+                this.video.removeEventListener('seeked', done);
+                resolve();
+            };
+            const timeout = setTimeout(done, timeoutMs);
+            this.video.addEventListener('seeked', done);
+        });
+    }
+
+    private async _playRerecording() {
+        await this.play();
+        this._scheduleRerecordStop();
+    }
+
+    private _scheduleRerecordStop() {
+        clearTimeout(this.rerecordStopTimeout);
+        this.rerecordStopTimeout = undefined;
+        const stopAtMs = this.rerecordStopAtMs;
+
+        if (stopAtMs === undefined) {
+            return;
+        }
+
+        const remainingMs = stopAtMs - this.currentTimeMs;
+
+        if (remainingMs <= 0 || this.video.ended) {
+            this._stopRerecording();
+            return;
+        }
+
+        // Re-check against the media clock instead of trusting a single timer, since playback can stall
+        this.rerecordStopTimeout = setTimeout(
+            () => this._scheduleRerecordStop(),
+            Math.min(remainingMs / this.video.playbackRate, 250)
+        );
+    }
+
+    private _stopRerecording() {
+        const startTimestamp = this.recordingMediaStartedTimestamp ?? this.currentTimeMs;
+        const endTimestamp = this.currentTimeMs;
+        this._clearRerecordStop();
+
+        // Stopping a timed recording early hands the audio back to rerecord-media-handler, which publishes it
+        const command: VideoToExtensionCommand<StopRecordingMediaMessage> = {
+            sender: 'asbplayer-video',
+            message: {
+                command: 'stop-recording-media',
+                postMineAction: PostMineAction.showAnkiDialog,
+                startTimestamp,
+                endTimestamp,
+                playbackRate: this.video.playbackRate,
+                screenshot: false,
+                videoDuration: this.video.duration * 1000,
+                subtitleFileName: this.subtitleFileName(),
+                ...this._imageCaptureParams,
+            },
+            src: this._registeredVideoSrc,
+        };
+
+        void browser.runtime.sendMessage(command);
+    }
+
+    private _clearRerecordStop() {
+        clearTimeout(this.rerecordStopTimeout);
+        this.rerecordStopTimeout = undefined;
+        this.rerecordStopAtMs = undefined;
     }
 
     async seek(timestampMs: number): Promise<void> {
