@@ -2214,9 +2214,9 @@ describe('Binding playback mode integration', () => {
         play.mockClear();
 
         await binding.rerecord(10000, 12000, {} as any);
-        const stopAtMs = 12000 + binding.audioPaddingEnd;
+        const stopAtMs = 12000 + binding['audioPaddingEnd'];
 
-        expect(video.currentTime * 1000).toBeCloseTo(Math.max(0, 10000 - binding.audioPaddingStart));
+        expect(video.currentTime * 1000).toBeCloseTo(Math.max(0, 10000 - binding['audioPaddingStart']));
         expect(sentCommands()).toContain('rerecord-media');
         expect(play).not.toHaveBeenCalled();
 
