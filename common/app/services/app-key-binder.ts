@@ -428,6 +428,14 @@ export default class AppKeyBinder implements KeyBinder {
         );
     }
 
+    bindToggleLanguageHubBadge(
+        onToggleLanguageHubBadge: (event: KeyboardEvent) => void,
+        disabledGetter: () => boolean,
+        useCapture?: boolean | undefined
+    ): () => void {
+        return this.defaultKeyBinder.bindToggleLanguageHubBadge(onToggleLanguageHubBadge, disabledGetter, useCapture);
+    }
+
     bindAdjustSubtitlePositionOffset(
         onAdjustSubtitlePositionOffset: (event: KeyboardEvent, increase: boolean) => void,
         disabledGetter: () => boolean,

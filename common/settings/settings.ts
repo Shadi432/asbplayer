@@ -100,6 +100,10 @@ export interface MiscSettings {
     readonly copyToClipboardOnMine: boolean;
     // Mining shortcuts put a mouse selection in the subtitles into the Word field.
     readonly fillWordFromSubtitleSelection: boolean;
+    // Base URL of the Language Hub; when set, playback rules follow its N+1 lines on YouTube. Empty is off.
+    readonly languageHubUrl: string;
+    // Whether the Language Hub badge (which N+1 plan applies) is shown on the video.
+    readonly languageHubBadge: boolean;
     readonly autoPausePreference: AutoPausePreference;
     readonly autoPauseResumeMode: AutoPauseResumeMode;
     readonly autoPauseResumeDelayMs: number;
@@ -513,6 +517,7 @@ export interface KeyBindSet {
     readonly toggleSidePanel: KeyBind;
     readonly toggleRepeat: KeyBind;
     readonly toggleSubtitleVisibility: KeyBind;
+    readonly toggleLanguageHubBadge: KeyBind;
     readonly cycleAutoPauseResumeMode: KeyBind;
     readonly moveBottomSubtitlesUp: KeyBind;
     readonly moveBottomSubtitlesDown: KeyBind;

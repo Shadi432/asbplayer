@@ -104,6 +104,8 @@ const MiscSettingTab: React.FC<Props> = ({
         webSocketServerUrl,
         subtitleAboveThumbnail,
         thumbnailPreview,
+        languageHubUrl,
+        languageHubBadge,
     } = settings;
     const validRegex = useMemo(() => regexIsValid(subtitleRegexFilter), [subtitleRegexFilter]);
     const [webSocketConnectionSucceeded, setWebSocketConnectionSucceeded] = useState<boolean>();
@@ -459,6 +461,25 @@ const MiscSettingTab: React.FC<Props> = ({
                     value={subtitleRegexFilterTextReplacement}
                     color="primary"
                     onChange={(event) => onSettingChanged('subtitleRegexFilterTextReplacement', event.target.value)}
+                />
+                <SettingsTextField
+                    label={t('settings.languageHubUrl')}
+                    fullWidth
+                    value={languageHubUrl}
+                    color="primary"
+                    placeholder="http://127.0.0.1:8790"
+                    helperText={t('settings.languageHubUrlHelperText')}
+                    onChange={(event) => onSettingChanged('languageHubUrl', event.target.value.trim())}
+                />
+                <SwitchLabelWithHoverEffect
+                    control={
+                        <Switch
+                            checked={languageHubBadge}
+                            onChange={(event) => onSettingChanged('languageHubBadge', event.target.checked)}
+                        />
+                    }
+                    label={t('settings.languageHubBadge')}
+                    labelPlacement="start"
                 />
                 <FormControl>
                     <FormLabel>{t('settings.subtitleHtml')}</FormLabel>

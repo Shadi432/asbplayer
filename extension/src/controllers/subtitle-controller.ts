@@ -128,6 +128,9 @@ export default class SubtitleController {
     private bottomSubtitlesElementOverlay: ElementOverlay;
     private topSubtitlesElementOverlay: ElementOverlay;
     private notificationElementOverlay: ElementOverlay;
+    private hubStatusElementOverlay?: ElementOverlay;
+    private hubStatusText?: string;
+    private _hubStatusVisible = true;
     private shouldRenderBottomOverlay: boolean;
     private shouldRenderTopOverlay: boolean;
     private subtitleTrackAlignments: { [key: number]: SubtitleAlignment | undefined };
@@ -392,6 +395,9 @@ export default class SubtitleController {
             this.bottomSubtitlesElementOverlay.hide();
             this.topSubtitlesElementOverlay.hide();
             this.notificationElementOverlay.hide();
+            this.hubStatusElementOverlay?.dispose();
+            this.hubStatusElementOverlay = undefined;
+            this.hubStatus(this.hubStatusText);
             this.cacheHtml();
         }
 
@@ -764,6 +770,8 @@ export default class SubtitleController {
         this.bottomSubtitlesElementOverlay.dispose();
         this.topSubtitlesElementOverlay.dispose();
         this.notificationElementOverlay.dispose();
+        this.hubStatusElementOverlay?.dispose();
+        this.hubStatusElementOverlay = undefined;
         this.onOffsetChange = undefined;
         this.onMouseOver = undefined;
         this.onMouseOut = undefined;
@@ -773,6 +781,7 @@ export default class SubtitleController {
         if (this.shouldRenderBottomOverlay) this.bottomSubtitlesElementOverlay.refresh();
         if (this.shouldRenderTopOverlay) this.topSubtitlesElementOverlay.refresh();
         this.notificationElementOverlay.refresh();
+        this.hubStatusElementOverlay?.refresh();
     }
 
     subtitleAtIndex(index: number): [IndexedSubtitleModel | null, SubtitleModel[] | null] {
@@ -905,6 +914,47 @@ export default class SubtitleController {
             this.notificationElementOverlay.hide();
             this.notificationElementOverlayHideTimeout = undefined;
         }, autoHideDuration);
+    }
+
+    /**
+     * A small badge in a corner of the video that stays up while the Language Hub plan applies (unlike
+     * notifications, which share one slot and are replaced by the next one). Undefined hides it.
+     */
+    hubStatus(text: string | undefined) {
+        this.hubStatusText = text;
+        if (text === undefined || !this._hubStatusVisible) {
+            this.hubStatusElementOverlay?.hide();
+            return;
+        }
+        // Opposite edge to the subtitles, like notifications.
+        const anchor = this._getSubtitleTrackAlignment(0) === 'top' ? OffsetAnchor.bottom : OffsetAnchor.top;
+        const containerClass =
+            anchor === OffsetAnchor.top
+                ? 'asbplayer-hub-status-container-top'
+                : 'asbplayer-hub-status-container-bottom';
+        this.hubStatusElementOverlay ??= new CachingElementOverlay({
+            targetElement: this.context.video,
+            nonFullscreenContainerClassName: containerClass,
+            nonFullscreenContentClassName: 'asbplayer-hub-status',
+            fullscreenContainerClassName: containerClass,
+            fullscreenContentClassName: 'asbplayer-hub-status',
+            offsetAnchor: anchor,
+            contentPositionOffset: 8,
+            contentWidth: 100,
+            onMouseOver: () => {},
+            onMouseOut: () => {},
+        });
+        const escaped = text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+        this.hubStatusElementOverlay.setHtml([
+            { html: () => `<span class="asbplayer-hub-status-text">${escaped}</span>` },
+        ]);
+    }
+
+    /** Whether the Language Hub badge is shown at all (the languageHubBadge setting). */
+    set hubStatusVisible(visible: boolean) {
+        if (visible === this._hubStatusVisible) return;
+        this._hubStatusVisible = visible;
+        this.hubStatus(this.hubStatusText);
     }
 
     showLoadedMessage(nonEmptyTrackIndex: number[]) {

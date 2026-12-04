@@ -122,6 +122,52 @@ export interface HttpPostMessage extends MessageWithId {
     readonly body: any;
 }
 
+/** Asks the background script for the Language Hub's N+1 plan of a video. */
+export interface HubPlanMessage extends MessageWithId {
+    readonly command: 'hub-plan';
+    readonly messageId: string;
+    /** The video's canonical URL (hubVideoUrl): YouTube, Bilibili, bilibili.tv or MangoTV. */
+    readonly videoUrl: string;
+}
+
+export interface HubPlanLine {
+    readonly start_ms: number;
+    readonly text: string;
+    readonly word: string;
+    readonly key: string;
+    readonly llm: boolean;
+}
+
+/** The Hub's GET /api/asbplayer/plan reply. */
+export interface HubPlan {
+    readonly item_id: number;
+    readonly title: string;
+    /** The analysis status in the Comprehension Service (e.g. whether the LLM pass ran). */
+    readonly status: string | null;
+    readonly llm: boolean;
+    /** N+1 lines whose one unknown is grammar, not a word: left out, as there is no word to stop on. */
+    readonly grammar_lines: number;
+    readonly lines: readonly HubPlanLine[];
+    /** Where the lines come from: the video's own analysis, or the watch order it was opened from. */
+    readonly source: HubPlanSource;
+}
+
+export type HubPlanSource =
+    | { readonly kind: 'analysis' }
+    | {
+          readonly kind: 'watch_order';
+          readonly graph_id: number;
+          readonly name: string | null;
+          readonly position: number;
+          readonly stale: boolean;
+          /** Words marked done in the order, whose lines are left out. */
+          readonly done_words: number;
+      };
+
+export type HubPlanResponse =
+    | { readonly ok: true; readonly plan: HubPlan }
+    | { readonly ok: false; readonly status?: number; readonly code?: string; readonly error: string };
+
 export interface EncodeMp3Message extends MessageWithId {
     readonly command: 'encode-mp3';
     readonly messageId: string;

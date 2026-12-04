@@ -40,6 +40,7 @@ export default class KeyBindings {
     private _unbindToggleRepeat: Unbinder = false;
     private _unbindCycleAutoPauseResumeMode: Unbinder = false;
     private _unbindToggleSubtitleVisibility: Unbinder = false;
+    private _unbindToggleLanguageHubBadge: Unbinder = false;
     private _unbindAdjustSubtitlePositionOffset: Unbinder = false;
     private _unbindAdjustTopSubtitlePositionOffset: Unbinder = false;
     private _unbindOpenStatistics?: Unbinder = false;
@@ -150,6 +151,16 @@ export default class KeyBindings {
                 context.toggleSubtitleVisibility();
             },
             () => context.subtitleController.subtitles.length === 0,
+            true
+        );
+
+        this._unbindToggleLanguageHubBadge = this._keyBinder.bindToggleLanguageHubBadge(
+            (event) => {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                void context.toggleLanguageHubBadge();
+            },
+            () => context.languageHubOff,
             true
         );
 
@@ -548,6 +559,11 @@ export default class KeyBindings {
         if (this._unbindToggleSubtitleVisibility) {
             this._unbindToggleSubtitleVisibility();
             this._unbindToggleSubtitleVisibility = false;
+        }
+
+        if (this._unbindToggleLanguageHubBadge) {
+            this._unbindToggleLanguageHubBadge();
+            this._unbindToggleLanguageHubBadge = false;
         }
 
         if (this._unbindAdjustPlaybackRate) {

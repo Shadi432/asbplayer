@@ -30,6 +30,7 @@ import {
     playbackPlanCorrectionToleranceMs,
 } from '@project/common/playback/plan/playback-plan';
 import type { PlaybackPlan } from '@project/common/playback/plan/playback-plan';
+import type { ExternalTarget } from '@project/common/playback/plan/external-plan';
 
 import PlaybackPlanExecutor, {
     maximumInternalSeekMismatchMs,
@@ -213,6 +214,7 @@ export default class PlaybackEngine<T extends IndexedSubtitleModel> {
     private subtitles: readonly T[];
     private lastSubtitleEndMs?: number;
     private subtitleSources: readonly SubtitleSourceState[];
+    private externalTargets?: ReadonlyMap<number, ExternalTarget>;
     private ready: { settings: boolean; subtitles: boolean };
     private playbackModesSuppressed: boolean;
     private plan: PlaybackPlan<T>;
@@ -883,6 +885,21 @@ export default class PlaybackEngine<T extends IndexedSubtitleModel> {
         }
     }
 
+    /**
+     * Replaces the external plan (subtitle index -> target word), or clears it with undefined. The targets are
+     * keyed by subtitle index, so the caller rematches them whenever the subtitles are replaced. Pass
+     * rebuild: false when a subtitlesChanged call follows, so no plan pairs new subtitles with old targets.
+     */
+    externalTargetsChanged(
+        targets: ReadonlyMap<number, ExternalTarget> | undefined,
+        { rebuild = true }: { readonly rebuild?: boolean } = {}
+    ): void {
+        this.externalTargets = targets;
+        asbTrace('playback/plan', 'External plan changed', { targetCount: targets?.size, rebuild });
+        if (!rebuild || !this.timingDriver.bound) return; // Binding builds the plan with the stored targets.
+        if (this.rebuildPlan()) this.reevaluatePausedSelection();
+    }
+
     private reevaluatePausedSelection(): void {
         if (!this.timingDriver.bound) return;
         this.tokenSelectionController.reevaluatePausedSelection(
@@ -1239,6 +1256,7 @@ export default class PlaybackEngine<T extends IndexedSubtitleModel> {
             autoPauseTimePerCharacterMs: this.settings.autoPauseTimePerCharacterMs,
             subtitleVisibility: this.settings.subtitleVisibility,
             dictionaryTracks: this.settings.dictionaryTracks,
+            externalTargets: this.externalTargets,
         });
     }
 

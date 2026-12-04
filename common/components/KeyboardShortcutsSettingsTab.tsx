@@ -82,6 +82,7 @@ const keyBindSectionByName: { [key in KeyBindName]: KeyboardShortcutSection } = 
     toggleFastForwardPlayback: 'playback',
     toggleRepeat: 'playback',
     toggleSubtitleVisibility: 'playback',
+    toggleLanguageHubBadge: 'playback',
     cycleAutoPauseResumeMode: 'playback',
     seekBackward: 'seek',
     seekForward: 'seek',
@@ -430,6 +431,11 @@ const KeyboardShortcutsSettingsTab: React.FC<Props> = ({
                 label: t('binds.toggleSubtitleVisibility'),
                 boundViaBrowser: false,
                 hide: extensionInstalled && !extensionSupportsAutoPauseResume,
+            },
+            toggleLanguageHubBadge: {
+                label: t('binds.toggleLanguageHubBadge'),
+                boundViaBrowser: false,
+                hide: !extensionInstalled,
             },
             cycleAutoPauseResumeMode: {
                 label: t('binds.cycleAutoPauseResumeMode'),

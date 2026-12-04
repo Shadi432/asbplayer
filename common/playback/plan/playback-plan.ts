@@ -34,6 +34,8 @@ import {
     matchingPlaybackTokens,
     wordTokens,
 } from '@project/common/playback/plan/playback-dictionary';
+import { externalTargetToken } from '@project/common/playback/plan/external-plan';
+import type { ExternalTarget } from '@project/common/playback/plan/external-plan';
 import { sentenceComprehensionPercent } from '@project/common/dictionary-statistics/dictionary-statistics-view';
 import { compilePlaybackTimelineSubtitles } from '@project/common/playback/timeline/playback-timeline-compiler';
 import type { PlaybackTimelineSubtitles } from '@project/common/playback/timeline/playback-timeline-compiler';
@@ -123,6 +125,12 @@ export interface PlaybackPlanInput<T extends IndexedSubtitleModel> {
     readonly autoPauseTimePerCharacterMs: number;
     readonly subtitleVisibility: SubtitleVisibility;
     readonly dictionaryTracks?: readonly DictionaryTrack[];
+    /**
+     * An external plan, keyed by subtitle index (see external-plan.ts). When present, rule-based features
+     * (those with any status or state enabled) match exactly these subtitles, on the target word, instead
+     * of counting word statuses; selection on pause selects the target word. Absent means no plan.
+     */
+    readonly externalTargets?: ReadonlyMap<number, ExternalTarget>;
 }
 
 const autoPausePreferenceIncludes = (
@@ -143,6 +151,7 @@ const buildDictionaryPlaybackContext = <T extends IndexedSubtitleModel>({
     subtitles,
     playModes,
     dictionaryTracks = [],
+    externalTargets,
 }: PlaybackPlanInput<T>): DictionaryPlaybackContext => {
     const playbackTrackIndexes = new Set(subtitles.map((subtitle) => subtitle.track));
     const playbackConfig = (track: number) => dictionaryTracks[track]?.dictionaryPlaybackConfig;
@@ -178,6 +187,11 @@ const buildDictionaryPlaybackContext = <T extends IndexedSubtitleModel>({
         for (const subtitle of subtitles) {
             const config = playbackConfig(subtitle.track);
             if (config === undefined || !ruled(subtitle.track, feature)) continue;
+            if (externalTargets !== undefined) {
+                const token = externalTargetToken(wordTokens(subtitle), externalTargets.get(subtitle.index));
+                if (token) featureMatches.set(subtitle.index, [token]);
+                continue;
+            }
             const tokens = matchingPlaybackTokens(subtitle, config, feature);
             if (tokens.length) featureMatches.set(subtitle.index, tokens);
         }
@@ -263,7 +277,8 @@ const createMatchingBlockCompiler = <T extends IndexedSubtitleModel>(
             (subtitle) =>
                 !ruled(subtitle.track, feature) ||
                 matches(feature, subtitle.index) !== undefined ||
-                (feature === 'condensed' && unresolved(subtitle))
+                // An external plan does not depend on word statuses, so nothing waits for annotations.
+                (feature === 'condensed' && input.externalTargets === undefined && unresolved(subtitle))
         );
         // Features frequently share the same subtitles, such as auto-pause and repeat on the same statuses.
         const key = included.map((subtitle) => subtitle.index).join();
@@ -364,6 +379,26 @@ const buildAutoPauseResume = <T extends IndexedSubtitleModel>(
         default:
             return { mode: AutoPauseResumeMode.manual };
     }
+};
+
+/** The word selected when pausing on a subtitle: the external plan's word when a plan is loaded. */
+const selectOnPauseToken = (
+    subtitle: IndexedSubtitleModel,
+    selection: DictionaryPlaybackConfig['selectOnPause'],
+    externalTargets: ReadonlyMap<number, ExternalTarget> | undefined
+): Token | undefined => {
+    if (externalTargets !== undefined) {
+        const enabled =
+            selection.onStatuses.some((trigger) => trigger.enabled) ||
+            selection.onStates.some((trigger) => trigger.enabled);
+        return enabled ? externalTargetToken(wordTokens(subtitle), externalTargets.get(subtitle.index)) : undefined;
+    }
+    return wordTokens(subtitle).find((token) =>
+        token.states.includes(TokenState.IGNORED)
+            ? selection.onStates[TokenState.IGNORED].enabled
+            : token.states.some((state) => selection.onStates[state].enabled) ||
+              (token.status != null && selection.onStatuses[token.status].enabled)
+    );
 };
 
 export const buildPlaybackPlan = <T extends IndexedSubtitleModel>(input: PlaybackPlanInput<T>): PlaybackPlan<T> => {
@@ -472,14 +507,7 @@ export const buildPlaybackPlan = <T extends IndexedSubtitleModel>(input: Playbac
     const indexToTokenStartsMap = new Map<number, number>();
     for (const subtitle of timeline.displaySubtitles) {
         const selection = input.dictionaryTracks?.[subtitle.track]?.dictionaryPlaybackConfig.selectOnPause;
-        const token =
-            selection &&
-            wordTokens(subtitle).find((token) =>
-                token.states.includes(TokenState.IGNORED)
-                    ? selection.onStates[TokenState.IGNORED].enabled
-                    : token.states.some((state) => selection.onStates[state].enabled) ||
-                      (token.status != null && selection.onStatuses[token.status].enabled)
-            );
+        const token = selection && selectOnPauseToken(subtitle, selection, input.externalTargets);
         if (token) indexToTokenStartsMap.set(subtitle.index, token.pos[0]);
     }
 

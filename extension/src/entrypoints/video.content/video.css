@@ -103,6 +103,37 @@ div.asbplayer-fullscreen-subtitles > span {
     z-index: 2147483646 !important;
 }
 
+.asbplayer-hub-status-container-top,
+.asbplayer-hub-status-container-bottom {
+    position: absolute !important;
+    left: 50%;
+    transform: translate(-50%);
+    z-index: 2147483646 !important;
+    pointer-events: none !important;
+}
+
+.asbplayer-hub-status-container-bottom {
+    transform: translate(-50%, -100%);
+}
+
+.asbplayer-hub-status {
+    text-align: left !important;
+    padding-left: 8px;
+    line-height: normal !important;
+    pointer-events: none !important;
+    user-select: none;
+}
+
+.asbplayer-hub-status-text {
+    display: inline-block;
+    font-family: sans-serif;
+    font-size: 13px;
+    color: white;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 3px 8px;
+    border-radius: 4px;
+}
+
 .asbplayer-notification {
     text-align: center !important;
     color: white;

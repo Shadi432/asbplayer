@@ -145,6 +145,11 @@ export interface KeyBinder {
         disabledGetter: () => boolean,
         capture?: boolean
     ): () => void;
+    bindToggleLanguageHubBadge(
+        onToggleLanguageHubBadge: (event: KeyboardEvent) => void,
+        disabledGetter: () => boolean,
+        capture?: boolean
+    ): () => void;
     bindToggleRecording(
         onToggleRecording: (event: KeyboardEvent) => void,
         disabledGetter: () => boolean,
@@ -1066,6 +1071,29 @@ export class DefaultKeyBinder implements KeyBinder {
             }
 
             onToggleSubtitleVisibility(event);
+            return true;
+        };
+
+        return this._bind(shortcut, capture, handler);
+    }
+
+    bindToggleLanguageHubBadge(
+        onToggleLanguageHubBadge: (event: KeyboardEvent) => void,
+        disabledGetter: () => boolean,
+        capture = false
+    ) {
+        const shortcut = this.keyBindSet.toggleLanguageHubBadge.keys;
+
+        if (!shortcut) {
+            return () => {};
+        }
+
+        const handler = (event: KeyboardEvent) => {
+            if (disabledGetter()) {
+                return false;
+            }
+
+            onToggleLanguageHubBadge(event);
             return true;
         };
 

@@ -99,6 +99,8 @@ import type {
     VideoHeartbeatMessage,
     VideoToExtensionCommand,
     IndexedSubtitleModel,
+    HubPlanMessage,
+    HubPlanResponse,
     SaveTokenLocalMessage,
     DictionaryBuildAnkiCacheStateMessage,
     DictionaryBuildWaniKaniCacheStateMessage,
@@ -126,6 +128,7 @@ import { MobileGestureController } from '@project/extension/src/controllers/mobi
 import { MobileVideoOverlayController } from '@project/extension/src/controllers/mobile-video-overlay-controller';
 import NotificationController from '@project/extension/src/controllers/notification-controller';
 import SubtitleController from '@project/extension/src/controllers/subtitle-controller';
+import HubPlanController from '@project/extension/src/controllers/hub-plan-controller';
 import BulkExportController from '@project/extension/src/controllers/bulk-export-controller';
 import VideoDataSyncController from '@project/extension/src/controllers/video-data-sync-controller';
 import AudioRecorder, { TimedRecordingInProgressError } from '@project/extension/src/services/audio-recorder';
@@ -279,6 +282,9 @@ export default class Binding {
 
     private copyToClipboardOnMine: boolean;
     private fillWordFromSubtitleSelection: boolean;
+    private languageHubUrl = '';
+    private applyingSubtitles = false;
+    private readonly hubPlanController: HubPlanController;
     // Latest selection in the side panel's subtitle list, which extension shortcuts can't read directly.
     private sidePanelSubtitleSelection = '';
     private alwaysUseSubtitleForSentence: boolean;
@@ -340,6 +346,15 @@ export default class Binding {
         this.settings = new SettingsProvider(new ExtensionSettingsStorage());
         this.subtitleController = new SubtitleController(this, this.dictionary, this.settings);
         this.playbackEngine = this._createPlaybackEngine();
+        this.hubPlanController = new HubPlanController({
+            subtitles: () => this.subtitleController.subtitles,
+            pageUrl: () => window.location.href,
+            requestPlan: (videoUrl) => this._requestHubPlan(videoUrl),
+            // During subtitlesChanged the engine rebuilds once with both the new subtitles and these targets.
+            applyTargets: (targets) =>
+                this.playbackEngine.externalTargetsChanged(targets, { rebuild: !this.applyingSubtitles }),
+            status: (text) => this.subtitleController.hubStatus(text),
+        });
         this.videoDataSyncController = new VideoDataSyncController(this, this.settings);
         this.controlsController = new ControlsController(video);
         this.dragController = new DragController(video);
@@ -469,10 +484,25 @@ export default class Binding {
     }
 
     subtitlesChanged(options?: { readonly timingChanged?: boolean }): void {
+        this.applyingSubtitles = true;
+        try {
+            this.hubPlanController.refresh(this.languageHubUrl);
+        } finally {
+            this.applyingSubtitles = false;
+        }
         this.playbackEngine.subtitlesChanged(this.subtitleController.subtitles, {
             ...options,
             sources: this.subtitleStream.sourceStates(),
         });
+    }
+
+    private _requestHubPlan(videoUrl: string): Promise<HubPlanResponse> {
+        const command: VideoToExtensionCommand<HubPlanMessage> = {
+            sender: 'asbplayer-video',
+            message: { command: 'hub-plan', messageId: uuidv4(), videoUrl },
+            src: this._registeredVideoSrc,
+        };
+        return browser.runtime.sendMessage(command);
     }
 
     adjustPlaybackRate(delta: number): void {
@@ -495,6 +525,27 @@ export default class Binding {
             locKey: notification.locKey,
             replacements: { value: i18n.t(notification.valueLocKey) },
         });
+    }
+
+    /** The Language Hub badge shortcut does nothing (and the key reaches the page) while the Hub is off. */
+    get languageHubOff(): boolean {
+        return !this.languageHubUrl;
+    }
+
+    /** Shows or hides the Language Hub badge, saved as a setting so it holds on every video and tab. */
+    async toggleLanguageHubBadge(): Promise<void> {
+        const languageHubBadge = !(await this.settings.getSingle('languageHubBadge'));
+        await this.settings.set({ languageHubBadge });
+        this.subtitleController.hubStatusVisible = languageHubBadge;
+        this.subtitleController.notification({
+            text: languageHubBadge ? 'Language Hub badge shown' : 'Language Hub badge hidden',
+        });
+        const command: VideoToExtensionCommand<SettingsUpdatedMessage> = {
+            sender: 'asbplayer-video',
+            src: this._registeredVideoSrc,
+            message: { command: 'settings-updated' },
+        };
+        await browser.runtime.sendMessage(command);
     }
 
     toggleSubtitleVisibility(): void {
@@ -1567,6 +1618,11 @@ export default class Binding {
         this.trimBlackBars = currentSettings.trimBlackBars;
         this.copyToClipboardOnMine = currentSettings.copyToClipboardOnMine;
         this.fillWordFromSubtitleSelection = currentSettings.fillWordFromSubtitleSelection;
+        if (this.languageHubUrl !== currentSettings.languageHubUrl) {
+            this.languageHubUrl = currentSettings.languageHubUrl;
+            this.hubPlanController.refresh(this.languageHubUrl);
+        }
+        this.subtitleController.hubStatusVisible = currentSettings.languageHubBadge;
         this.alwaysUseSubtitleForSentence = currentSettings.alwaysUseSubtitleForSentence;
         this.alwaysPlayOnSubtitleRepeat = currentSettings.alwaysPlayOnSubtitleRepeat;
         this.pauseOnHoverMode = currentSettings.pauseOnHoverMode;
