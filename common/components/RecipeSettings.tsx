@@ -69,6 +69,18 @@ const validateImportedRecipe = (recipe: Recipe | undefined): Recipe | undefined 
     return recipe;
 };
 
+/** Removes an import link's recipe payload from the address, keeping the rest of the URL and history state. */
+const removeRecipeFromUrl = () => {
+    const url = new URL(window.location.href);
+    const [section, query] = url.hash.split('?');
+    const params = new URLSearchParams(query);
+    if (!params.has('recipe')) return;
+    params.delete('recipe');
+    const remaining = params.toString();
+    url.hash = remaining ? `${section}?${remaining}` : section;
+    window.history.replaceState(window.history.state, '', url.toString());
+};
+
 export default function RecipeSettings({ settings, onSettingsChanged, children }: Props) {
     const { t } = useTranslation();
     const [draft, setDraft] = useState<Recipe>();
@@ -97,21 +109,17 @@ export default function RecipeSettings({ settings, onSettingsChanged, children }
         close();
     });
     useEffect(() => {
+        // The payload stays in the address until the dialog closes: the settings form can be remounted
+        // right after opening (e.g. when the active profile loads), and the new mount must find it again.
         const importFromUrl = () => {
             const url = new URL(window.location.href);
-            const [section, query] = url.hash.split('?');
-            const params = new URLSearchParams(query);
-            if (!params.has('recipe')) return;
+            if (!new URLSearchParams(url.hash.split('?')[1]).has('recipe')) return;
             const recipe = validateImportedRecipe(recipeFromImportUrl(url));
             setDialog('import');
             setPreview(recipe);
             setPaste('');
             setPasteError(!recipe);
             resetDeleteConfirmation();
-            params.delete('recipe');
-            const remaining = params.toString();
-            url.hash = remaining ? `${section}?${remaining}` : section;
-            window.history.replaceState(window.history.state, '', url.toString());
         };
         importFromUrl();
         window.addEventListener('hashchange', importFromUrl);
@@ -138,6 +146,7 @@ export default function RecipeSettings({ settings, onSettingsChanged, children }
         setDraft(updateRecipeDraft(draft, renderedSettings, update));
     };
     const close = () => {
+        removeRecipeFromUrl();
         setDialog(undefined);
         setPreview(undefined);
         resetDeleteConfirmation();

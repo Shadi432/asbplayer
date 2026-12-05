@@ -344,6 +344,7 @@ describe('recipe editor', () => {
         )!;
         expect(importButton.disabled).toBe(true);
         expect(saves).toEqual([]);
+        await click('Cancel', dialog());
         if (source === 'URL') expect(window.location.hash).toBe('#playback');
     });
 
@@ -366,7 +367,7 @@ describe('recipe editor', () => {
     });
 
     it.each([false, true])(
-        'removes the share payload after parsing while preserving the preview until confirmation (StrictMode: %s)',
+        'keeps the share payload while previewing and removes it on confirmation (StrictMode: %s)',
         async (strictMode) => {
             const url = new URL(recipeImportUrl(recipe));
             window.history.replaceState({}, '', url.pathname + url.search + url.hash);
@@ -374,13 +375,29 @@ describe('recipe editor', () => {
             expect(dialog().textContent).toContain('Import Recipe');
             expect(dialog().querySelector('input')?.value).toBe('Reading');
             expect(dialog().querySelector('textarea')).toBeNull();
-            expect(window.location.search).toBe('?view=settings');
-            expect(window.location.hash).toBe('#playback');
+            expect(window.location.hash).toBe(url.hash);
             expect(saves).toEqual([]);
             await click('Import Recipe', dialog());
             expect(saves).toEqual([{ recipes: [recipe], activeRecipeId: 0 }]);
+            expect(window.location.search).toBe('?view=settings');
+            expect(window.location.hash).toBe('#playback');
         }
     );
+
+    it('reopens the import preview when the settings form is remounted while it is open', async () => {
+        // The settings form remounts its playback tab when the active profile finishes loading.
+        const url = new URL(recipeImportUrl(recipe));
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        await renderEditor({ ...defaultSettings });
+        expect(dialog().querySelector('input')?.value).toBe('Reading');
+        await renderEditor({ ...defaultSettings });
+        expect(dialog().querySelector('input')?.value).toBe('Reading');
+        await click('Cancel', dialog());
+        expect(window.location.hash).toBe('#playback');
+        await renderEditor({ ...defaultSettings });
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(saves).toEqual([]);
+    });
 
     it('keeps the summary name in the header and copies two-space JSON or the URL from the footer', async () => {
         await renderEditor();
@@ -516,11 +533,12 @@ describe('recipe editor', () => {
         await navigate(url.hash);
         expect(dialog().querySelector('input')?.value).toBe('Reading');
         expect(dialog().querySelector('textarea')).toBeNull();
-        expect(window.location.hash).toBe('#playback');
         expect(saves).toEqual([]);
         await click('Cancel', dialog());
+        expect(window.location.hash).toBe('#playback');
         await navigate('#playback?recipe=invalid!');
         expect(dialog().textContent).toContain('This recipe is invalid, check for any formatting errors.');
+        await click('Cancel', dialog());
         expect(window.location.hash).toBe('#playback');
         await navigate(url.hash);
         expect(dialog().querySelector('input')?.value).toBe('Reading');
@@ -539,17 +557,17 @@ describe('recipe editor', () => {
         window.history.replaceState(state, '', url.pathname + url.search + url.hash);
         const historyLength = window.history.length;
         await renderEditor({ ...defaultSettings });
+        expect(dialog().querySelector('input')?.value).toBe('Reading');
+        await click('Cancel', dialog());
         expect(window.location.pathname).toBe('/settings');
         expect(window.location.search).toBe('?view=settings&other=value');
         expect(window.location.hash).toBe('#playback?other=fragment');
         expect(window.history.state).toEqual(state);
         expect(window.history.length).toBe(historyLength);
-        expect(dialog().querySelector('input')?.value).toBe('Reading');
-        await click('Cancel', dialog());
         expect(saves).toEqual([]);
     });
 
-    it('removes an invalid share payload immediately while showing the error without saving', async () => {
+    it('shows an invalid share payload as an error without saving and removes it on close', async () => {
         window.history.replaceState({}, '', '/?view=settings#playback?recipe=invalid!');
         await renderEditor({ ...defaultSettings });
         expect(dialog().textContent).toContain('This recipe is invalid, check for any formatting errors.');
@@ -557,7 +575,6 @@ describe('recipe editor', () => {
             (button) => button.textContent === 'Import Recipe'
         )!;
         expect(importButton.disabled).toBe(true);
-        expect(window.location.hash).toBe('#playback');
         await click('Cancel', dialog());
         expect(saves).toEqual([]);
         expect(window.location.hash).toBe('#playback');
