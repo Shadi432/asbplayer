@@ -6,10 +6,87 @@ This is a fork of [asbplayer](https://github.com/asbplayer/asbplayer). It is the
 
 To see the exact difference from upstream:
 
-```
+```sh
 git log --oneline v1.24.0..main
 git diff v1.24.0 main --stat
 ```
+
+## User guide
+
+### Setup checklist
+
+Do these once after installing the extension, or after resetting your settings.
+
+1. **Language Hub URL.** Settings → Misc → **Language Hub URL**. Enter your Hub's base address, for example:
+
+   ```text
+   http://127.0.0.1:8790
+   ```
+
+   - It must start with `http://` or `https://`. This is **not** a WebSocket (`ws://`) address.
+   - Give only the base address, with no path after it. The extension adds `/api/asbplayer/plan` itself.
+   - `8790` is the port the fork assumes. If your Hub runs on another port, use that one.
+   - Leave the field empty to turn the Hub integration off.
+2. **WebSocket client, for the Hub's Library.** Settings → Misc → turn on **Enable WebSocket client** and set **WebSocket Server URL** to:
+
+   ```text
+   ws://127.0.0.1:8790/asbplayer/ws
+   ```
+
+   This is a separate connection from step 1. See [Two connections to the Hub](#two-connections-to-the-hub).
+3. **Language Hub badge.** Settings → Misc → **Show the Language Hub badge on the video**. On by default.
+4. **Word field from selection.** Settings → Anki → **Fill Word field from subtitle selection**, under the Word field. On by default. Your Anki note type needs a Word field chosen there.
+5. **Playback that follows the Hub.** On the Playback tab, either import the [i+1 mining recipe](https://docs.asbplayer.dev/docs/guides/recipes/#i1-mining) or set it up by hand:
+   - Set up dictionary settings for your subtitle track (Annotation tab).
+   - In the track's dictionary playback rules, tick at least one status or state for each feature you want: auto-pause, repeat, condensed or fast-forward. Which ones doesn't matter while a Hub plan is loaded.
+   - Turn on the matching play mode.
+6. **Check it works.** Open a YouTube or Bilibili video that your Hub has analysed. The badge should say `Hub i+1: X of Y lines`. If it ends in `· asbplayer rules`, see [Language Hub integration](#3-language-hub-integration-playback-follows-your-own-n1-lines) for the reasons.
+
+### Two connections to the Hub
+
+asbplayer and the Language Hub talk over two separate connections, both to the Hub on port 8790. You need both.
+
+| Setting (Misc) | Value | Direction | Used for |
+| --- | --- | --- | --- |
+| Language Hub URL (this fork) | `http://127.0.0.1:8790` | asbplayer asks the Hub | The N+1 plan: the badge and the playback modes |
+| WebSocket Server URL (upstream), client on | `ws://127.0.0.1:8790/asbplayer/ws` | The Hub sends commands to asbplayer | Library **Open** and **Load into active tab** load the subtitle tracks into the tab; **Take subtitles from asbplayer…** reads them back |
+
+**About the WebSocket:**
+
+- The WebSocket client is an upstream asbplayer feature. This fork doesn't change it.
+- asbplayer connects out to the Hub. The Hub then sends commands down that connection (`load-subtitles`, `get-subtitles`, `get-bound-media`).
+- Upstream's default, `ws://127.0.0.1:8766/ws`, is for upstream's own external tool. With that default, the Hub says "asbplayer isn't connected".
+
+### Settings added by this fork
+
+| Setting | Where | Default | What it does |
+| --- | --- | --- | --- |
+| Language Hub URL | Misc | empty (off) | Base `http://` address of your Language Hub |
+| Show the Language Hub badge on the video | Misc | on | Shows the plan status badge in a corner of the video |
+| Fill Word field from subtitle selection | Anki | on | Mining with a selection fills the card's Word field |
+
+All three are in the settings import/export schema (`common/settings/import-export/settings-import-export.ts`), so exported settings re-import cleanly.
+
+### Keyboard shortcuts
+
+| Shortcut | Default | Where to change it | Fork change |
+| --- | --- | --- | --- |
+| Show/hide the Language Hub badge | Shift+H (⇧+H on macOS) | Settings → Keyboard Shortcuts | New in this fork |
+| Mine subtitle and open Anki dialog | Ctrl+Shift+X | `chrome://extensions/shortcuts` | Fills the Word field from your selection |
+| Export card | not set | `chrome://extensions/shortcuts` | Fills the Word field from your selection |
+
+**Badge shortcut details:**
+
+- It only works while a Language Hub URL is set. Otherwise the key goes to the page as normal.
+- Each press saves the choice, so it applies on every video and tab.
+- If it does nothing after upgrading, an older build may have saved it as blank. Set it once under Keyboard Shortcuts.
+
+**Mining with a selection:**
+
+1. Select a word in the subtitles with the mouse: on the video, in the side panel or in the website player.
+2. Press a mining shortcut from the table.
+
+Copy-only mining ignores the selection.
 
 ## Changes
 
@@ -79,22 +156,29 @@ asbplayer can follow the N+1 lines from your own Language Hub instead of its own
 | `extension/src/handlers/video/hub-plan-handler.ts` | Background HTTP call to the Hub |
 | `common/src/message.ts` | Hub API response types |
 
-## Settings added by this fork
+### 4. Recipe import links no longer vanish
 
-| Setting | Default | Where |
-| --- | --- | --- |
-| `fillWordFromSubtitleSelection` | on | Anki settings |
-| `languageHubUrl` | empty (off) | Misc settings |
-| `languageHubBadge` | on | Misc settings |
-| `toggleLanguageHubBadge` shortcut | Shift+H | Keyboard Shortcuts |
+In upstream, a recipe **Import** link could flash its dialog for half a second and close. This happened when a settings profile was active:
 
-All four are in the settings import/export schema (`common/settings/import-export/settings-import-export.ts`), so exported settings re-import cleanly.
+1. The dialog opened and removed the recipe from the address straight away.
+2. The profile finished loading, which rebuilt the settings screen and dropped the dialog.
+3. With the recipe gone from the address, nothing reopened it.
+
+In this fork, the recipe stays in the address until you import or cancel, so a rebuilt screen reopens the dialog.
+
+**Limitation:** the docs' Import buttons open upstream's hosted `app.asbplayer.dev`, which doesn't have this fix. Use the extension's own settings page instead:
+
+1. Right-click **Import** → **Copy link address**.
+2. Keep the part from `#playback?recipe=` to the end.
+3. Add it straight after `chrome-extension://<extension id>/options.html` and open that. The ID is shown on the asbplayer card in `chrome://extensions`.
+
+Code: `common/components/RecipeSettings.tsx`.
 
 ## Building
 
 Same as upstream; see [README](README.md#building). The Chrome build is:
 
-```
+```sh
 pnpm install
 pnpm --filter @project/extension build
 ```
@@ -103,7 +187,7 @@ The unpacked extension is in `extension/.output/chrome-mv3`. Load it from `chrom
 
 ## Moving to a new upstream release
 
-```
+```sh
 git fetch upstream --tags
 git branch backup/main-before-<version> main
 git rebase <version-tag> main
